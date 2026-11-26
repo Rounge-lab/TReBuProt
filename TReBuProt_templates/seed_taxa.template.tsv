@@ -1,12 +1,12 @@
 # ==============================================================================
-# TAURIDAsProt - Taxonomic inclusion template
+# TReBuProt - Taxonomic inclusion template
 # ==============================================================================
 
 ################################################################################
 # Rules:
 #   - Higher taxa use Include_descendants=TRUE.
 #   - Explicit species use Include_descendants=FALSE.
-#   - Taxid="." asks TAURIDAsProt to resolve the current NCBI Taxonomy ID.
+#   - Taxid="." asks TReBuProt to resolve the current NCBI Taxonomy ID.
 #   - Tier must be 1, 2, or 3.
 #
 # Tier interpretation:
@@ -39,7 +39,7 @@ Taxon_name	Taxid	Include_descendants	Tier	Evidence_type	Reference	Notes
 # Escherichia coli	562	FALSE	1	study_example	.	Example species with an explicit Taxid.
 #
 # Example 2: Include a plant genus and its descendant species.
-# TAURIDAsProt will resolve the current NCBI Taxonomy ID.
+# TReBuProt will resolve the current NCBI Taxonomy ID.
 # Arabidopsis	.	TRUE	2	study_example	.	Example genus with descendant inclusion.
 #
 # Example 3: Include one animal species with an explicit Taxid.

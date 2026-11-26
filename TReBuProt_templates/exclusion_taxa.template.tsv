@@ -1,12 +1,12 @@
 # ==============================================================================
-# TAURIDAsProt - Taxonomic exclusion template
+# TReBuProt - Taxonomic exclusion template
 # ==============================================================================
 
 ################################################################################
 # Rules:
 #   - Higher taxa use Exclude_descendants=TRUE.
 #   - Explicit species use Exclude_descendants=FALSE.
-#   - Taxid="." asks TAURIDAsProt to resolve the current NCBI Taxonomy ID.
+#   - Taxid="." asks TReBuProt to resolve the current NCBI Taxonomy ID.
 #
 # Interaction with seed_taxa.tsv:
 #
@@ -30,7 +30,7 @@
 Taxon_name	Taxid	Exclude_descendants	Reason	Reference	Notes
 
 # Example 1: Exclude an entire bacterial genus and its descendants.
-# TAURIDAsProt will resolve the current NCBI Taxonomy ID.
+# TReBuProt will resolve the current NCBI Taxonomy ID.
 # Salmonella	.	TRUE	user_exclusion	.	Example genus-wide exclusion.
 #
 # Example 2: Exclude one animal species using its known Taxid.

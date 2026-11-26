@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# TAURIDAsProt.sh
+# TReBuProt.sh
 # ==============================================================================
 
 # Stop the script on command failures, undefined variables or hidden errors in pipes
@@ -8,22 +8,22 @@ set -euo pipefail
 
 # Define the path to the location of the script
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-PYTHON_SCRIPT="${script_dir}/TAURIDAsProt.py"
-TEMPLATE_DIR="${script_dir}/TAURIDAsProt_templates"
+PYTHON_SCRIPT="${script_dir}/TReBuProt.py"
+TEMPLATE_DIR="${script_dir}/TReBuProt_templates"
 
 # Define the name, version and final output file of the tool
-TOOL_NAME="TAURIDAsProt"
-VERSION="0.6.2"
-FINAL_FASTA_NAME="TAURIDAsProt_protein_refdb.faa"
+TOOL_NAME="TReBuProt"
+VERSION="0.6.3"
+FINAL_FASTA_NAME="TReBuProt_protein_refdb.faa"
 
-# Internal paths used by TAURIDAsProt
-REFDB_MARKER_REL="state/.tauridasprot"
+# Internal paths used by TReBuProt
+REFDB_MARKER_REL="state/.trebuprot"
 STATE_DB_REL="state/build_state.sqlite"
 BUILD_MANIFEST_REL="state/build_manifest.tsv"
 FINAL_FASTA_REL="database/${FINAL_FASTA_NAME}"
 BASIC_LOG_REL="logs/build_info.log"
-RESUME_READY_REL="state/.tauridasprot_resume_ready.json"
-COMPLETION_MARKER_REL="state/.tauridasprot_complete.json"
+RESUME_READY_REL="state/.trebuprot_resume_ready.json"
+COMPLETION_MARKER_REL="state/.trebuprot_complete.json"
 
 # Preserve the original command-line arguments exactly as supplied
 ORIGINAL_ARGS=("$@")
@@ -58,17 +58,17 @@ log_msg() {
 ########################################################################################################
 
 Help() {
-    echo " _____  _   _   _ ____  ___ ____    _        ____            _   "
-    echo "|_   _|/ \ | | | |  _ \|_ _|  _ \  / \   ___|  _ \ _ __ ___ | |_ "
-    echo "  | | / _ \| | | | |_) || || | | |/ _ \ / __| |_) | '__/ _ \| __|"
-    echo "  | |/ ___ \ |_| |  _ < | || |_| / ___ \\\\__ \  __/| | | (_) | |_ "
-    echo "  |_/_/   \_\___/|_| \_\___|____/_/   \_\___/_|   |_|  \___/ \__|"
+    echo " _____ ____      ____        ____            _        "
+    echo "|_   _|  _ \ ___| __ ) _   _|  _ \ _ __ ___ | |_      "
+    echo "  | | | |_) / _ \  _ \| | | | |_) | '__/ _ \| __|     "
+    echo "  | | |  _ <  __/ |_) | |_| |  __/| | | (_) | |_      "
+    echo "  |_| |_| \_\___|____/ \__,_|_|   |_|  \___/ \__|     "
     echo ""
     echo ""
     echo "${TOOL_NAME} v${VERSION}: Taxon-guided Assembly and Updating of Reference databases "
     echo "through Identity-based Deduplication of protein sequences derived from genome Assemblies."
     echo ""
-    echo "TAURIDAsProt builds, resumes, and incrementally updates reproducible protein"
+    echo "TReBuProt builds, resumes, and incrementally updates reproducible protein"
     echo "reference databases from genome assemblies available through NCBI Datasets."
     echo "Users can select taxa and assemblies, retrieve their protein sequences,"
     echo "and perform exact amino-acid sequence deduplication across the reference."
@@ -109,22 +109,22 @@ Help() {
     echo "          Explicit taxonomic exclusions. If omitted, no taxa are excluded"
     echo "          by explicit exclusion rules."
     echo ""
-    echo "      --create never resumes, cleans or overwrites an existing TAURIDAsProt"
+    echo "      --create never resumes, cleans or overwrites an existing TReBuProt"
     echo "      build."
     echo ""
     echo "      The output directory must be new or empty."
     echo ""
-    echo "      If the directory contains a resumable TAURIDAsProt build, use --resume."
+    echo "      If the directory contains a resumable TReBuProt build, use --resume."
     echo ""
-    echo "      If the directory contains a completed TAURIDAsProt reference, use an"
+    echo "      If the directory contains a completed TReBuProt reference, use an"
     echo "      update mode rather than --create."
     echo ""
-    echo "      A non-empty directory that is not recognized as TAURIDAsProt is never"
+    echo "      A non-empty directory that is not recognized as TReBuProt is never"
     echo "      modified or cleaned automatically."
     echo ""
     echo ""
     echo "  --resume"
-    echo "      Continue the SAME interrupted build from persistent TAURIDAsProt state."
+    echo "      Continue the SAME interrupted build from persistent TReBuProt state."
     echo ""
     echo "      Required:"
     echo "        -o, --outdir <dir>"
@@ -136,7 +136,7 @@ Help() {
     echo "      available. Correct the original problem, manually remove the incomplete"
     echo "      output directory (or its contents), and start again with --create."
     echo ""
-    echo "      TAURIDAsProt never removes that incomplete directory automatically."
+    echo "      TReBuProt never removes that incomplete directory automatically."
     echo ""
     echo "      Biological configuration is editable during pre-assembly resume, until"
     echo "      ASSEMBLY_SEARCH_AND_SELECTION begins."
@@ -181,14 +181,14 @@ Help() {
     echo ""
     echo ""
     echo "  --create-new-updated-version"
-    echo "      Incrementally update a completed TAURIDAsProt database while preserving"
+    echo "      Incrementally update a completed TReBuProt database while preserving"
     echo "      the previous version unchanged."
     echo ""
     echo "      Required:"
     echo "        --source-refdb <dir>"
     echo "        -o, --outdir <dir>"
     echo ""
-    echo "      --source-refdb must be a completed, validated TAURIDAsProt reference."
+    echo "      --source-refdb must be a completed, validated TReBuProt reference."
     echo ""
     echo "      --source-refdb and --outdir MUST be different directories."
     echo ""
@@ -228,7 +228,7 @@ Help() {
     echo ""
     echo "  --retry-ncbi-failures"
     echo "    Retry unresolved NCBI protein retrieval failures recorded in an existing"
-    echo "    completed TAURIDAsProt reference."
+    echo "    completed TReBuProt reference."
     echo ""
     echo "    Required:"
     echo "        --source-refdb <dir>"
@@ -250,7 +250,7 @@ Help() {
     echo "##########################"
     echo " BIOLOGICAL CONFIGURATION "
     echo "##########################"
-    echo "In TAURIDAsProt, biological configuration means the inputs and settings"
+    echo "In TReBuProt, biological configuration means the inputs and settings"
     echo "that determine which taxa and genome assemblies can contribute"
     echo "proteins to the reference database."
     echo ""
@@ -431,7 +431,7 @@ Help() {
     echo "      Supported target types:"
     echo "        strain"
     echo "          Requires Strain and at least one of Species or Taxid."
-    echo "          TAURIDAsProt selects the best usable eligible assembly for that strain."
+    echo "          TReBuProt selects the best usable eligible assembly for that strain."
     echo ""
     echo "        assembly"
     echo "          Requires an exact versioned GCF/GCA accession."
@@ -472,11 +472,11 @@ Help() {
     echo "Paths and identifiers:"
     echo ""
     echo "  -o, --outdir <dir>"
-    echo "      Target/current TAURIDAsProt directory."
+    echo "      Target/current TReBuProt directory."
     echo "      Required in all run modes except --retry-ncbi-failures."
     echo ""
     echo "  --source-refdb <dir>"
-    echo "      Completed and validated TAURIDAsProt reference."
+    echo "      Completed and validated TReBuProt reference."
     echo "    Required by --create-new-updated-version and --retry-ncbi-failures."
     echo ""
     echo "    During manual NCBI recovery, this identifies the completed reference"
@@ -557,7 +557,7 @@ Help() {
     echo "      disabled freely on resume."
     echo ""
     echo "  --version"
-    echo "      Show TAURIDAsProt version and exit."
+    echo "      Show TReBuProt version and exit."
     echo ""
     echo "  -h, --help"
     echo "      Show this help message and exit."
@@ -583,7 +583,7 @@ Help() {
     echo "##########################"
     echo "     DEFAULT QC RULES     "
     echo "##########################"
-    echo "By default TAURIDAsProt excludes:"
+    echo "By default TReBuProt excludes:"
     echo ""
     echo "  - NCBI atypical assemblies"
     echo "  - suppressed or withdrawn assemblies"
@@ -836,7 +836,7 @@ Help() {
     echo ""
     echo "Unknown metadata fields or operators are rejected rather than silently ignored."
     echo ""
-    echo "TAURIDAsProt uses a documented whitelist of normalized metadata fields."
+    echo "TReBuProt uses a documented whitelist of normalized metadata fields."
     echo ""
     echo "Examples of species fields include:"
     echo "  Taxon_name"
@@ -897,7 +897,7 @@ Help() {
     echo "        - output/staging-disk space"
     echo ""
     echo "  --force"
-    echo "      Override only TAURIDAsProt's calculated local worker recommendation."
+    echo "      Override only TReBuProt's calculated local worker recommendation."
     echo ""
     echo "      --force requires an explicit numeric --workers value."
     echo ""
@@ -913,7 +913,7 @@ Help() {
     echo "##########################"
     echo "    PROTEIN IDENTITY      "
     echo "##########################"
-    echo "TAURIDAsProt performs exact canonical amino-acid sequence deduplication."
+    echo "TReBuProt performs exact canonical amino-acid sequence deduplication."
     echo ""
     echo "Protein sequence normalization:"
     echo ""
@@ -969,10 +969,10 @@ Help() {
     echo "Persistent state:"
     echo ""
     echo "  state/"
-    echo "      .tauridasprot"
-    echo "          Marks the directory as a recognized TAURIDAsProt build."
+    echo "      .trebuprot"
+    echo "          Marks the directory as a recognized TReBuProt build."
     echo ""
-    echo "      .tauridasprot_resume_ready.json"
+    echo "      .trebuprot_resume_ready.json"
     echo "          Written only after enough persistent state exists for safe --resume."
     echo ""
     echo "      build_state.sqlite"
@@ -982,7 +982,7 @@ Help() {
     echo "      build_manifest.tsv"
     echo "          Final cryptographic inventory of completed reference contents."
     echo ""
-    echo "      .tauridasprot_complete.json"
+    echo "      .trebuprot_complete.json"
     echo "          Final completion marker written only after the manifest is verified."
     echo ""
     echo "A SQLite state of DONE by itself does not define an officially completed"
@@ -996,7 +996,7 @@ Help() {
     echo "##########################"
     echo "    UPDATE / RESUME       "
     echo "##########################"
-    echo "TAURIDAsProt uses persistent state and explicit checkpoints so interrupted"
+    echo "TReBuProt uses persistent state and explicit checkpoints so interrupted"
     echo "builds can be recovered conservatively."
     echo ""
     echo "Recovery rules:"
@@ -1010,7 +1010,7 @@ Help() {
     echo "     --resume is unavailable. Correct the problem, manually remove the"
     echo "     incomplete output directory (or its contents), and rerun --create."
     echo ""
-    echo "  4. TAURIDAsProt never automatically deletes an incomplete output"
+    echo "  4. TReBuProt never automatically deletes an incomplete output"
     echo "     directory or unrelated user files."
     echo ""
     echo "Biological lock boundary:"
@@ -1084,7 +1084,7 @@ Help() {
     echo "  - DONE is written before the final manifest is generated"
     echo "  - build_manifest.tsv inventories the final reference"
     echo "  - the manifest is verified"
-    echo "  - .tauridasprot_complete.json is written last"
+    echo "  - .trebuprot_complete.json is written last"
     echo ""
     echo "Therefore DONE without a valid completion marker is treated as an interrupted"
     echo "final commit and remains recoverable rather than being accepted as complete."
@@ -1099,7 +1099,7 @@ Help() {
     echo "      --create \\"
     echo "      --seed-taxa seed_taxa.tsv \\"
     echo "      --exclude-taxa exclusion_taxa.tsv \\"
-    echo "      --outdir TAURIDAsProt"
+    echo "      --outdir TReBuProt"
     echo ""
     echo ""
     echo "-> Create a new reference with broader assembly source scope:"
@@ -1108,7 +1108,7 @@ Help() {
     echo "      --create \\"
     echo "      --seed-taxa seed_taxa.tsv \\"
     echo "      --exclude-taxa exclusion_taxa.tsv \\"
-    echo "      --outdir TAURIDAsProt \\"
+    echo "      --outdir TReBuProt \\"
     echo "      --include-gca"
     echo ""
     echo ""
@@ -1117,7 +1117,7 @@ Help() {
     echo "  ${TOOL_NAME}.sh \\"
     echo "      --create \\"
     echo "      --seed-taxa seed_taxa.tsv \\"
-    echo "      --outdir TAURIDAsProt_depth \\"
+    echo "      --outdir TReBuProt_depth \\"
     echo "      --max-strains-per-species all \\"
     echo "      --include-isolates \\"
     echo "      --include-unassigned-assemblies"
@@ -1129,7 +1129,7 @@ Help() {
     echo "      --create \\"
     echo "      --seed-taxa seed_taxa.tsv \\"
     echo "      --exclude-taxa exclusion_taxa.tsv \\"
-    echo "      --outdir TAURIDAsProt_custom \\"
+    echo "      --outdir TReBuProt_custom \\"
     echo "      --sequencing-technology-contains illumina \\"
     echo "      --sequencing-technology-contains pacbio \\"
     echo "      --min-contig-n50 50000"
@@ -1139,7 +1139,7 @@ Help() {
     echo ""
     echo "  ${TOOL_NAME}.sh \\"
     echo "      --resume \\"
-    echo "      --outdir TAURIDAsProt \\"
+    echo "      --outdir TReBuProt \\"
     echo "      --workers 4"
     echo ""
     echo ""
@@ -1147,7 +1147,7 @@ Help() {
     echo ""
     echo "  ${TOOL_NAME}.sh \\"
     echo "      --resume \\"
-    echo "      --outdir TAURIDAsProt \\"
+    echo "      --outdir TReBuProt \\"
     echo "      --seed-taxa corrected_seed_taxa.tsv \\"
     echo "      --include-gca"
     echo ""
@@ -1159,7 +1159,7 @@ Help() {
     echo ""
     echo "  ${TOOL_NAME}.sh \\"
     echo "      --resume \\"
-    echo "      --outdir TAURIDAsProt \\"
+    echo "      --outdir TReBuProt \\"
     echo "      --reset-biological-config \\"
     echo "      --seed-taxa corrected_seed_taxa.tsv"
     echo ""
@@ -1190,16 +1190,16 @@ Help() {
     echo ""
     echo "  ${TOOL_NAME}.sh \\"
     echo "      --create-new-updated-version \\"
-    echo "      --source-refdb TAURIDAsProt \\"
-    echo "      --outdir TAURIDAsProt_v2"
+    echo "      --source-refdb TReBuProt \\"
+    echo "      --outdir TReBuProt_v2"
     echo ""
     echo ""
     echo "-> Create a new updated version from clean configuration:"
     echo ""
     echo "  ${TOOL_NAME}.sh \\"
     echo "      --create-new-updated-version \\"
-    echo "      --source-refdb TAURIDAsProt \\"
-    echo "      --outdir TAURIDAsProt_v2 \\"
+    echo "      --source-refdb TReBuProt \\"
+    echo "      --outdir TReBuProt_v2 \\"
     echo "      --reset-biological-config \\"
     echo "      --seed-taxa seed_taxa.tsv \\"
     echo "      --exclude-taxa exclusion_taxa.tsv \\"
@@ -1210,14 +1210,14 @@ Help() {
     echo ""
     echo "  ${TOOL_NAME}.sh \\"
     echo "      --overwrite-with-updated-version \\"
-    echo "      --outdir TAURIDAsProt"
+    echo "      --outdir TReBuProt"
     echo ""
     echo ""
     echo "-> Retry previously failed NCBI protein downloads in a completed reference:"
     echo ""
-    echo "TAURIDAsProt.sh \\"
+    echo "TReBuProt.sh \\"
     echo "    --retry-ncbi-failures \\"
-    echo "    --source-refdb TAURIDAsProt"
+    echo "    --source-refdb TReBuProt"
     echo ""
     echo "Biological configuration and database version are preserved."
     echo "The original reference remains unchanged if no proteins are recovered."
@@ -1226,9 +1226,9 @@ Help() {
     echo "##########################"
     echo "          NOTES           "
     echo "##########################"
-    echo "  TAURIDAsProt uses NCBI Datasets as the protein-sequence source."
+    echo "  TReBuProt uses NCBI Datasets as the protein-sequence source."
     echo ""
-    echo "  TAURIDAsProt does not predict proteins that are absent from an NCBI assembly."
+    echo "  TReBuProt does not predict proteins that are absent from an NCBI assembly."
     echo ""
     echo "  Species may remain in the species master even when no usable NCBI protein FASTA"
     echo "  is currently available."
@@ -1248,9 +1248,9 @@ Help() {
     echo "  Custom filters are optional. No numerical N50/BUSCO/genome-size threshold is"
     echo "  imposed unless explicitly requested."
     echo ""
-    echo "  TAURIDAsProt never intentionally removes unrelated user files."
+    echo "  TReBuProt never intentionally removes unrelated user files."
     echo ""
-    echo "  TAURIDAsProt also never automatically removes incomplete build directories."
+    echo "  TReBuProt also never automatically removes incomplete build directories."
     echo "  If a run fails before a resumable checkpoint exists, cleanup is deliberately"
     echo "  left to the user before starting again with --create."
     echo ""
@@ -1384,7 +1384,7 @@ prepare_new_target_dir() {
 
                 cat >&2 <<EOF_COMPLETE
 
-[ERROR] A completed TAURIDAsProt reference already exists in the specified
+[ERROR] A completed TReBuProt reference already exists in the specified
 output directory:
 
     $outdir
@@ -1398,7 +1398,7 @@ To preserve this reference and create an updated copy, use
 To safely replace this completed reference after building and validating an
 updated staging reference, use --overwrite-with-updated-version.
 
-TAURIDAsProt will not remove or overwrite the completed reference
+TReBuProt will not remove or overwrite the completed reference
 automatically.
 
 EOF_COMPLETE
@@ -1410,7 +1410,7 @@ EOF_COMPLETE
 
                 cat >&2 <<EOF_RESUMABLE
 
-[ERROR] An incomplete but resumable TAURIDAsProt build already exists in the
+[ERROR] An incomplete but resumable TReBuProt build already exists in the
 specified output directory:
 
     $outdir
@@ -1419,13 +1419,13 @@ ${mode} starts a NEW build and therefore cannot reuse this directory.
 
 Starting again with ${mode} is not necessary. Continue the existing build with:
 
-    TAURIDAsProt.sh --resume --outdir $outdir
+    TReBuProt.sh --resume --outdir $outdir
 
 Biological configuration may still be editable if assembly
 search and selection has not started. Python will determine this from the
 persistent build state.
 
-TAURIDAsProt will not remove the existing build automatically.
+TReBuProt will not remove the existing build automatically.
 
 Recovery summary:
   Resumable state available: yes
@@ -1439,12 +1439,12 @@ EOF_RESUMABLE
 
             cat >&2 <<EOF_NOT_RESUMABLE
 
-[ERROR] An incomplete TAURIDAsProt directory already exists in the specified
+[ERROR] An incomplete TReBuProt directory already exists in the specified
 output location:
 
     $outdir
 
-The previous run stopped before a resumable TAURIDAsProt state was created.
+The previous run stopped before a resumable TReBuProt state was created.
 
 --resume cannot be used for this run because no persistent recovery checkpoint
 is available yet.
@@ -1452,7 +1452,7 @@ is available yet.
 Correct the problem that stopped the previous run, remove the incomplete output
 directory (or its contents) manually, and start the build again with ${mode}.
 
-TAURIDAsProt will not remove the incomplete directory automatically.
+TReBuProt will not remove the incomplete directory automatically.
 
 Recovery summary:
   Resumable state available: no
@@ -1468,11 +1468,11 @@ EOF_NOT_RESUMABLE
         cat >&2 <<EOF_UNRELATED
 
 [ERROR] The specified output directory is not empty and does not contain a
-recognized TAURIDAsProt build/database:
+recognized TReBuProt build/database:
 
     $outdir
 
-TAURIDAsProt will not modify or remove unrelated user files.
+TReBuProt will not modify or remove unrelated user files.
 
 Please select a new or empty output directory.
 
@@ -1499,11 +1499,11 @@ require_existing_refdb() {
     fi
     if ! is_refdb_dir "$dir"; then
         cat >&2 <<EOF_NOT_REFDB
-[ERROR] ${purpose} is not a recognized TAURIDAsProt directory:
+[ERROR] ${purpose} is not a recognized TReBuProt directory:
 
     $dir
 
-TAURIDAsProt will not assume ownership of an unrelated directory.
+TReBuProt will not assume ownership of an unrelated directory.
 EOF_NOT_REFDB
         exit 2
     fi
@@ -1519,7 +1519,7 @@ require_resumable_refdb() {
 
         cat >&2 <<EOF_NOT_RESUMABLE
 
-[ERROR] ${purpose} is a recognized TAURIDAsProt directory, but the previous
+[ERROR] ${purpose} is a recognized TReBuProt directory, but the previous
 run stopped before a resumable state was created:
 
     $dir
@@ -1530,7 +1530,7 @@ not completed.
 Correct the problem that stopped the previous run, remove the incomplete output
 directory (or its contents) manually, and start the build again with --create.
 
-TAURIDAsProt will not remove the incomplete directory automatically.
+TReBuProt will not remove the incomplete directory automatically.
 
 Recovery summary:
   Resumable state available: no
@@ -1563,7 +1563,7 @@ require_completed_refdb_skeleton() {
 
         cat >&2 <<EOF_INCOMPLETE
 
-[ERROR] ${purpose} is recognized as TAURIDAsProt output but does not contain
+[ERROR] ${purpose} is recognized as TReBuProt output but does not contain
 the complete filesystem checkpoint expected from a successfully finalized
 reference:
 
@@ -1982,8 +1982,8 @@ case "$RUN_MODE" in
         recovery_parent="$(dirname -- "$SOURCE_REFDB_CANON")"
         recovery_name="$(basename -- "$SOURCE_REFDB_CANON")"
 
-        recovery_staging="${recovery_parent}/.${recovery_name}.TAURIDAsProt_recovery_staging"
-        recovery_backup="${recovery_parent}/.${recovery_name}.TAURIDAsProt_previous_backup"
+        recovery_staging="${recovery_parent}/.${recovery_name}.TReBuProt_recovery_staging"
+        recovery_backup="${recovery_parent}/.${recovery_name}.TReBuProt_previous_backup"
 
         if [[ -e "$recovery_staging" || -L "$recovery_staging" ]]; then
             log_msg "[ERROR] A previous manual NCBI recovery staging path already exists:" >&2
@@ -1997,7 +1997,7 @@ case "$RUN_MODE" in
             log_msg "[ERROR] A previous safe-overwrite backup exists:" >&2
             log_msg "        $recovery_backup" >&2
             log_msg "        Inspect this backup before starting manual NCBI recovery." >&2
-            log_msg "        TAURIDAsProt will not delete it automatically." >&2
+            log_msg "        TReBuProt will not delete it automatically." >&2
             exit 2
         fi
         ;;
@@ -2033,12 +2033,12 @@ if [[ "$RUN_MODE" == "resume" ]]; then
 
     if [[ -f "${OUTDIR_CANON}/${REFDB_MARKER_REL}" &&
           "$resume_dir_name" == .* &&
-          "$resume_dir_name" == *".TAURIDAsProt_update_staging" ]]; then
+          "$resume_dir_name" == *".TReBuProt_update_staging" ]]; then
 
         # Remove the leading dot and the fixed staging suffix to reconstruct the
         # original reference directory name.
         resume_target_name="${resume_dir_name#.}"
-        resume_target_name="${resume_target_name%.TAURIDAsProt_update_staging}"
+        resume_target_name="${resume_target_name%.TReBuProt_update_staging}"
 
         if [[ -n "$resume_target_name" ]]; then
 
@@ -2066,7 +2066,7 @@ if [[ "$RUN_MODE" == "overwrite-with-updated-version" ||
     overwrite_parent="$(dirname -- "$OUTDIR_CANON")"
     overwrite_name="$(basename -- "$OUTDIR_CANON")"
 
-    run_info_log="$(mktemp "${overwrite_parent}/.${overwrite_name}.TAURIDAsProt_wrapper.XXXXXX")"
+    run_info_log="$(mktemp "${overwrite_parent}/.${overwrite_name}.TReBuProt_wrapper.XXXXXX")"
 
 else
 
@@ -2179,9 +2179,9 @@ finish_console_capture() {
         reference_name="$(basename -- "$OUTDIR_CANON")"
 
         if [[ "$RUN_MODE" == "retry-ncbi-failures" ]]; then
-            staging_dir="${parent_dir}/.${reference_name}.TAURIDAsProt_recovery_staging"
+            staging_dir="${parent_dir}/.${reference_name}.TReBuProt_recovery_staging"
         else
-            staging_dir="${parent_dir}/.${reference_name}.TAURIDAsProt_update_staging"
+            staging_dir="${parent_dir}/.${reference_name}.TReBuProt_update_staging"
         fi
 
         if [[ "$run_status" -eq 0 &&
@@ -2194,7 +2194,7 @@ finish_console_capture() {
         else
             # Keep failed or no-change logs outside the original reference.
             target_dir="$parent_dir"
-            target_name=".${reference_name}.TAURIDAsProt_${CONSOLE_LOG_NAME}"
+            target_name=".${reference_name}.TReBuProt_${CONSOLE_LOG_NAME}"
         fi
 
     elif [[ "$RUN_MODE" == "resume" &&
@@ -2285,8 +2285,8 @@ echo ""
 # Temporarily disable 'set -e' so the wrapper can continue if Python fails.
 set +e
 
-TAURIDASPROT_WRAPPER_RUN_INFO_LOG="$run_info_log" \
-TAURIDASPROT_CONSOLE_LOG_NAME="$CONSOLE_LOG_NAME" \
+TREBUPROT_WRAPPER_RUN_INFO_LOG="$run_info_log" \
+TREBUPROT_CONSOLE_LOG_NAME="$CONSOLE_LOG_NAME" \
     PYTHONUNBUFFERED=1 python3 "$PYTHON_SCRIPT" "${ORIGINAL_ARGS[@]}"
 
 PYTHON_STATUS=$?
@@ -2344,9 +2344,9 @@ if [[ "$RUN_MODE" == "overwrite-with-updated-version" ||
 
     # Keep staging names consistent with the Python implementation.
     if [[ "$RUN_MODE" == "retry-ncbi-failures" ]]; then
-        staging_dir="${overwrite_parent}/.${overwrite_name}.TAURIDAsProt_recovery_staging"
+        staging_dir="${overwrite_parent}/.${overwrite_name}.TReBuProt_recovery_staging"
     else
-        staging_dir="${overwrite_parent}/.${overwrite_name}.TAURIDAsProt_update_staging"
+        staging_dir="${overwrite_parent}/.${overwrite_name}.TReBuProt_update_staging"
     fi
 
     if [[ "$PYTHON_STATUS" -eq 0 &&
@@ -2355,7 +2355,7 @@ if [[ "$RUN_MODE" == "overwrite-with-updated-version" ||
 
         # Python completed without publishing anything. Do not write logs
         # into the unchanged original reference.
-        unchanged_run_info_log="${overwrite_parent}/.${overwrite_name}.TAURIDAsProt_recovery_no_changes.log"
+        unchanged_run_info_log="${overwrite_parent}/.${overwrite_name}.TReBuProt_recovery_no_changes.log"
 
         if cat -- "$run_info_log" >> "$unchanged_run_info_log"; then
 
@@ -2423,9 +2423,9 @@ if [[ "$RUN_MODE" == "overwrite-with-updated-version" ||
         # Keep the failure log beside the reference rather than writing anything
         # inside the still-valid original database.
         if [[ "$RUN_MODE" == "retry-ncbi-failures" ]]; then
-            failed_run_info_log="${overwrite_parent}/.${overwrite_name}.TAURIDAsProt_recovery_failed.log"
+            failed_run_info_log="${overwrite_parent}/.${overwrite_name}.TReBuProt_recovery_failed.log"
         else
-            failed_run_info_log="${overwrite_parent}/.${overwrite_name}.TAURIDAsProt_update_failed.log"
+            failed_run_info_log="${overwrite_parent}/.${overwrite_name}.TReBuProt_update_failed.log"
         fi
 
         if cat -- "$run_info_log" >> "$failed_run_info_log"; then

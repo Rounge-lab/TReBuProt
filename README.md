@@ -1,14 +1,14 @@
-# TAURIDAsProt
+# TReBuProt
 
-**<ins>T</ins>axon-guided <ins>A</ins>ssembly and <ins>U</ins>pdating of <ins>R</ins>eference databases through <ins>I</ins>dentity-based <ins>D</ins>eduplication of protein sequences derived from genome <ins>A</ins><ins>s</ins>semblies**
+**<ins>T</ins>axon-guided <ins>Re</ins>ference database <ins>Bu</ins>ilder for <ins>Prot</ins>eins**
 
-TAURIDAsProt is a command-line tool for building and maintaining protein reference databases using genome assemblies from NCBI Datasets.
+TReBuProt is a command-line tool for building and maintaining protein reference databases using genome assemblies from NCBI Datasets.
 
-You choose which organisms and assemblies to include. TAURIDAsProt retrieves their proteins, keeps each unique sequence only once, and records all the original sources of that sequence.
+You choose which organisms and assemblies to include. TReBuProt retrieves their proteins, keeps each unique sequence only once, and records all the original sources of that sequence.
 
 It can also resume interrupted runs, update existing references while reusing previous work, and retry failed NCBI downloads without repeating the full assembly search.
 
-**Current version:** v0.6.2\
+**Current version:** v0.6.3\
 **Status:** Active development
 
 ## Key features
@@ -27,17 +27,17 @@ It can also resume interrupted runs, update existing references while reusing pr
 
 ## Installation
 
-TAURIDAsProt runs from the command line using Bash and Python.
+TReBuProt runs from the command line using Bash and Python.
 
-A Conda environment configuration file, `TAURIDAsProt.yml`, is provided in the root directory of the repository.
+A Conda environment configuration file, `TReBuProt.yml`, is provided in the root directory of the repository.
 
-### 1. Get TAURIDAsProt
+### 1. Get TReBuProt
 
 Clone the repository and move into its directory:
 
 ```bash
-git clone https://github.com/Rounge-lab/TAURIDAsProt.git
-cd TAURIDAsProt
+git clone https://github.com/Rounge-lab/TReBuProt.git
+cd TReBuProt
 ```
 
 Alternatively, download the repository as a ZIP file, extract it, and open the extracted directory in your terminal.
@@ -49,13 +49,13 @@ Make sure Conda is installed and available in your terminal.
 Create an environment using the provided YAML file:
 
 ```bash
-conda env create -f TAURIDAsProt.yml -n TAURIDAsProt
+conda env create -f TReBuProt.yml -n TReBuProt
 ```
 
 Activate it:
 
 ```bash
-conda activate TAURIDAsProt
+conda activate TReBuProt
 ```
 
 ### 3. Check the installation
@@ -63,20 +63,20 @@ conda activate TAURIDAsProt
 Display the available options:
 
 ```bash
-bash TAURIDAsProt.sh --help
+bash TReBuProt.sh --help
 ```
 
 Check the software version:
 
 ```bash
-bash TAURIDAsProt.sh --version
+bash TReBuProt.sh --version
 ```
 
-The Bash script is the recommended entry point for running TAURIDAsProt.
+The Bash script is the recommended entry point for running TReBuProt.
 
 ## Run modes
 
-TAURIDAsProt provides five mutually exclusive run modes:
+TReBuProt provides five mutually exclusive run modes:
 
 | Run mode | Description |
 | --- | --- |
@@ -90,14 +90,14 @@ Exactly one run mode must be selected for each execution.
 
 ## Getting started
 
-The following examples illustrate how to run TAURIDAsProt.
+The following examples illustrate how to run TReBuProt.
 
 ### 1. Create a new reference database
 
 First, copy the taxon inclusion template:
 
 ```bash
-cp TAURIDAsProt_templates/seed_taxa.template.tsv seed_taxa.tsv
+cp TReBuProt_templates/seed_taxa.template.tsv seed_taxa.tsv
 ```
 
 Open `seed_taxa.tsv` and choose which organisms to include. The template contains commented examples to help you get started. You can uncomment and edit these examples, or add your own taxa.
@@ -105,7 +105,7 @@ Open `seed_taxa.tsv` and choose which organisms to include. The template contain
 Once your input file contains at least one active inclusion rule, create the reference:
 
 ```bash
-bash TAURIDAsProt.sh \
+bash TReBuProt.sh \
     --create \
     --seed-taxa seed_taxa.tsv \
     --outdir reference_db
@@ -124,7 +124,7 @@ You can also create a reference using specific strains or genome assemblies, wit
 Copy the explicit-target template:
 
 ```bash
-cp TAURIDAsProt_templates/explicit_targets.template.tsv explicit_targets.tsv
+cp TReBuProt_templates/explicit_targets.template.tsv explicit_targets.tsv
 ```
 
 Edit the file to include the strains or assemblies you want.
@@ -132,7 +132,7 @@ Edit the file to include the strains or assemblies you want.
 Then run:
 
 ```bash
-bash TAURIDAsProt.sh \
+bash TReBuProt.sh \
     --create \
     --include-explicit-targets explicit_targets.tsv \
     --outdir explicit_reference_db
@@ -140,32 +140,32 @@ bash TAURIDAsProt.sh \
 
 You can use `--seed-taxa`, `--include-explicit-targets`, or both.
 
-All four input templates are available in the `TAURIDAsProt_templates/` directory.
+All four input templates are available in the `TReBuProt_templates/` directory.
 
 ### 2. Resume an interrupted run
 
 If a database-building run is interrupted after a suitable recovery checkpoint has been created, it can be resumed:
 
 ```bash
-bash TAURIDAsProt.sh \
+bash TReBuProt.sh \
     --resume \
     --outdir reference_db
 ```
 
-TAURIDAsProt can resume an interrupted build from its last saved recovery point, once the initial setup has been completed and the build is ready for recovery.
+TReBuProt can resume an interrupted build from its last saved recovery point, once the initial setup has been completed and the build is ready for recovery.
 
 For most stages, this means continuing from the last completed stage.
 
 Two stages support more detailed, species-by-species recovery:
 
-- **Assembly search and selection:** If interrupted, TAURIDAsProt keeps the assembly information already saved for completed species and continues with the remaining species.
-- **Protein retrieval and processing:** If interrupted, TAURIDAsProt keeps successfully completed protein-processing results and continues with species that still need processing.
+- **Assembly search and selection:** If interrupted, TReBuProt keeps the assembly information already saved for completed species and continues with the remaining species.
+- **Protein retrieval and processing:** If interrupted, TReBuProt keeps successfully completed protein-processing results and continues with species that still need processing.
 
 This means that interruptions during these two stages do not require repeating all the work completed earlier in the same stage.
 
 Work that was interrupted before being safely saved may need to be repeated.
 
-Some options determine which organisms and genome assemblies are included in the reference. TAURIDAsProt calls these its *biological configuration*. For example, they include:
+Some options determine which organisms and genome assemblies are included in the reference. TReBuProt calls these its *biological configuration*. For example, they include:
 
 - Taxa to include or exclude (`--seed-taxa`, `--exclude-taxa`, etc).
 - Specific strains or assemblies (`--include-explicit-targets`, `--exclude-explicit-targets`).
@@ -188,7 +188,7 @@ The two `--skip` options are only available with `--resume`. They can be particu
 For example, to resume a build without generating either provenance export:
 
 ```bash
-bash TAURIDAsProt.sh \
+bash TReBuProt.sh \
     --resume \
     --outdir reference_db \
     --skip-provenance-tsv \
@@ -204,7 +204,7 @@ For the complete list of biological configuration options, see the `BIOLOGICAL C
 Create an updated reference while preserving the previous version:
 
 ```bash
-bash TAURIDAsProt.sh \
+bash TReBuProt.sh \
     --create-new-updated-version \
     --source-refdb reference_db \
     --outdir reference_db_updated
@@ -221,7 +221,7 @@ Protein provenance exports are not inherited when creating an updated reference.
 Update a database and replace the original version after successful validation:
 
 ```bash
-bash TAURIDAsProt.sh \
+bash TReBuProt.sh \
     --overwrite-with-updated-version \
     --outdir reference_db
 ```
@@ -234,10 +234,10 @@ The original database remains available while the update is being prepared and i
 
 Occasionally, NCBI protein retrieval may fail for one or more assemblies. These failures can remain recorded in an otherwise completed database.
 
-TAURIDAsProt can retry eligible unresolved protein-download failures without repeating the full NCBI assembly search:
+TReBuProt can retry eligible unresolved protein-download failures without repeating the full NCBI assembly search:
 
 ```bash
-bash TAURIDAsProt.sh \
+bash TReBuProt.sh \
     --retry-ncbi-failures \
     --source-refdb reference_db
 ```
@@ -257,7 +257,7 @@ Unlike the other run modes, `--retry-ncbi-failures` does not require `--outdir`.
 
 ## Customising your reference
 
-TAURIDAsProt provides options to control which taxa and genome assemblies contribute proteins to the database.
+TReBuProt provides options to control which taxa and genome assemblies contribute proteins to the database.
 
 ### Selecting taxa
 
@@ -269,7 +269,7 @@ You can also provide files containing explicit strain or assembly inclusion and 
 
 ### Selecting genome assemblies
 
-By default, TAURIDAsProt considers eligible RefSeq (GCF) assemblies and uses a strain-based selection strategy.
+By default, TReBuProt considers eligible RefSeq (GCF) assemblies and uses a strain-based selection strategy.
 
 Some options for modifying assembly selection include:
 
@@ -299,7 +299,7 @@ Optional numerical quality thresholds are not applied unless explicitly requeste
 Templates for the main input files are available in:
 
 ```text
-TAURIDAsProt_templates/
+TReBuProt_templates/
     seed_taxa.template.tsv
     exclusion_taxa.template.tsv
     metadata_filters.template.tsv
@@ -309,12 +309,12 @@ TAURIDAsProt_templates/
 For a complete description of the available options and input formats, use:
 
 ```bash
-bash TAURIDAsProt.sh --help
+bash TReBuProt.sh --help
 ```
 
 ## Output files
 
-A completed TAURIDAsProt run produces a protein reference database, associated metadata, reports, and saved state information.
+A completed TReBuProt run produces a protein reference database, associated metadata, reports, and saved state information.
 
 ### Protein reference
 
@@ -322,7 +322,7 @@ The main output is:
 
 ```text
 database/
-    TAURIDAsProt_protein_refdb.faa
+    TReBuProt_protein_refdb.faa
 ```
 
 This FASTA file contains the unique protein sequences selected for the reference database.
@@ -343,7 +343,7 @@ metadata/
     reproduction_targets.tsv
 ```
 
-TAURIDAsProt always saves the original protein provenance records in `state/build_state.sqlite`.
+TReBuProt always saves the original protein provenance records in `state/build_state.sqlite`.
 
 Two optional files are available for users who want to work with protein provenance outside the SQLite database:
 
@@ -362,7 +362,7 @@ These options are independent. You can generate either file, both files, or neit
 For example, to create a reference with both provenance exports:
 
 ```bash
-bash TAURIDAsProt.sh \
+bash TReBuProt.sh \
     --create \
     --seed-taxa seed_taxa.tsv \
     --outdir reference_db \
@@ -379,7 +379,7 @@ For large references, generating provenance exports can take considerable time a
 You can use this file to create another reference from the same assembly targets, without preparing a new seed-taxa file:
 
 ```bash
-bash TAURIDAsProt.sh \
+bash TReBuProt.sh \
     --create \
     --include-explicit-targets reference_db/metadata/reproduction_targets.tsv \
     --outdir reproduced_reference_db
@@ -413,15 +413,15 @@ This SQLite database also stores the complete protein provenance information. It
 
 Protein provenance can be explored using any SQLite-compatible tool. The original source records are stored in the `sources` table.
 
-These files are managed automatically by TAURIDAsProt. The SQLite database is part of the completed reference and should be kept together with the other output files.
+These files are managed automatically by TReBuProt. The SQLite database is part of the completed reference and should be kept together with the other output files.
 
 ### Logs
 
-TAURIDAsProt saves a record of what happens during each run.
+TReBuProt saves a record of what happens during each run.
 
 The `logs/` directory contains records of each execution.
 
-TAURIDAsProt automatically saves the console output to a file named `console_<run_id>.log`, allowing you to review progress messages, warnings, and errors after a run has finished or been interrupted.
+TReBuProt automatically saves the console output to a file named `console_<run_id>.log`, allowing you to review progress messages, warnings, and errors after a run has finished or been interrupted.
 
 The run information log (`build_info.log`) also records details such as the command options and software versions used.
 
@@ -431,21 +431,21 @@ For interrupted or unsuccessful updates, some logs may be kept in the temporary 
 
 Different assemblies, strains, or species may contain proteins with exactly the same amino acid sequence.
 
-TAURIDAsProt identifies these identical proteins and stores each unique sequence only once in the final FASTA file.
+TReBuProt identifies these identical proteins and stores each unique sequence only once in the final FASTA file.
 
 This reduces unnecessary duplication while preserving the biological information associated with each protein.
 
 **Importantly, identical protein sequences are combined without losing their original sources.**
 
-TAURIDAsProt always records all contributing protein sources in its SQLite database, allowing users to trace reference proteins back to their original assemblies and organisms.
+TReBuProt always records all contributing protein sources in its SQLite database, allowing users to trace reference proteins back to their original assemblies and organisms.
 
-Before comparing proteins, TAURIDAsProt removes FASTA formatting whitespace, converts letters to uppercase, and ignores a final translation-stop marker (`*`) when determining sequence identity. The original stop marker is still recorded in the provenance information.
+Before comparing proteins, TReBuProt removes FASTA formatting whitespace, converts letters to uppercase, and ignores a final translation-stop marker (`*`) when determining sequence identity. The original stop marker is still recorded in the provenance information.
 
 Only proteins whose complete processed sequences are identical are combined. Similar but non-identical proteins remain separate.
 
 ## Resource use and safety
 
-TAURIDAsProt can automatically choose the number of workers based on the available CPUs, memory, and disk space.
+TReBuProt can automatically choose the number of workers based on the available CPUs, memory, and disk space.
 
 You can also choose the number of workers yourself using `--workers`. The `--force` option allows an explicitly requested worker count to exceed the program's recommendation, but it does not disable disk-space protection, integrity checks, or NCBI request limits.
 
@@ -453,11 +453,11 @@ Protein provenance is always stored in SQLite. Exporting it to TSV or grouped YA
 
 When requesting either export, using `--tmpdir` with sufficient free space is recommended for temporary SQLite operations. The final exported files are written to the reference output directory, which must also have enough available space.
 
-When updating an existing reference, TAURIDAsProt uses a separate working directory so that the original database remains available until the new version is ready and validated.
+When updating an existing reference, TReBuProt uses a separate working directory so that the original database remains available until the new version is ready and validated.
 
 ## Reproducibility and database integrity
 
-TAURIDAsProt is designed to make reference construction reproducible and protect existing results.
+TReBuProt is designed to make reference construction reproducible and protect existing results.
 
 It records the biological configuration, assembly selection, protein sources, and relevant processing information.
 
@@ -469,11 +469,11 @@ Completed references include an integrity manifest and completion information to
 
 ## Project development
 
-TAURIDAsProt is under active development. Additional functionality, improvements, and documentation are planned for future versions.
+TReBuProt is under active development. Additional functionality, improvements, and documentation are planned for future versions.
 
 ## Development and maintenance
 
-TAURIDAsProt was originally developed by **Blanca Candelas Galavis** as part of her PhD research in the [Rounge group](https://www.mn.uio.no/bils/english/groups/rounge-group/index.html) at the University of Oslo (UiO), Norway.
+TReBuProt was originally developed by **Blanca Candelas Galavis** as part of her PhD research in the [Rounge group](https://www.mn.uio.no/bils/english/groups/rounge-group/index.html) at the University of Oslo (UiO), Norway.
 
 The tool is currently maintained by **Blanca Candelas Galavis**.
 
@@ -481,7 +481,7 @@ Additional contributors and future maintainers will be acknowledged here as the 
 
 ## License
 
-TAURIDAsProt is distributed under the **GNU General Public License, version 3 (GPLv3)**.
+TReBuProt is distributed under the **GNU General Public License, version 3 (GPLv3)**.
 
 See the [LICENSE](LICENSE) file for the full license text.
 

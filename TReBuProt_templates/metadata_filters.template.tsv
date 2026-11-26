@@ -1,5 +1,5 @@
 # ==============================================================================
-# TAURIDAsProt metadata filters template
+# TReBuProt metadata filters template
 # ==============================================================================
 
 ################################################################################
@@ -108,7 +108,7 @@
 #   --metadata-filters file is supplied.
 #
 #   "species Taxon_name present" is therefore included as a deliberate no-op.
-#   It does not restrict a normally resolved TAURIDAsProt species set.
+#   It does not restrict a normally resolved TReBuProt species set.
 #
 # Blank lines and lines beginning with # are ignored.
 # Remove the leading "# " from any example row you want to use.

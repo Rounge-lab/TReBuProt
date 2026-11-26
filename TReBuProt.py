@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-TAURIDAsProt.py
+TReBuProt.py
 """
 
 from __future__ import annotations
@@ -45,9 +45,9 @@ except ImportError:
 # Global constants and default settings
 ########################################################################################################
 
-TOOL_NAME = "TAURIDAsProt"
-VERSION = "0.6.2"
-FINAL_FASTA_NAME = "TAURIDAsProt_protein_refdb.faa"
+TOOL_NAME = "TReBuProt"
+VERSION = "0.6.3"
+FINAL_FASTA_NAME = "TReBuProt_protein_refdb.faa"
 
 ESTIMATED_RAM_GIB_PER_WORKER = 1.0
 ESTIMATED_TMP_GIB_PER_WORKER = 2.0
@@ -97,11 +97,11 @@ CONFIG_DIR = "config"
 LOGS_DIR = "logs"
 STATE_DIR = "state"
 TMP_DIR = "tmp"
-MARKER_REL = Path(STATE_DIR) / ".tauridasprot"
+MARKER_REL = Path(STATE_DIR) / ".trebuprot"
 STATE_DB_REL = Path(STATE_DIR) / "build_state.sqlite"
-RESUME_READY_REL = Path(STATE_DIR) / ".tauridasprot_resume_ready.json"
+RESUME_READY_REL = Path(STATE_DIR) / ".trebuprot_resume_ready.json"
 MANIFEST_REL = Path(STATE_DIR) / "build_manifest.tsv"
-COMPLETION_MARKER_REL = (Path(STATE_DIR) / ".tauridasprot_complete.json")
+COMPLETION_MARKER_REL = (Path(STATE_DIR) / ".trebuprot_complete.json")
 CANONICAL_STORE_REL = Path(STATE_DIR) / "canonical_sequences.bin"
 CONFIG_JSON_REL = Path(STATE_DIR) / "resolved_config.json"
 
@@ -137,17 +137,17 @@ EXIT_INTERNAL = 70
 # Exceptions
 ########################################################################################################
 
-class TAURIDAsProtError(RuntimeError):
+class TReBuProtError(RuntimeError):
     """Base class for expected, user-readable failures."""
 
     exit_code = EXIT_INTERNAL
 
 
-class ConfigError(TAURIDAsProtError):
+class ConfigError(TReBuProtError):
     exit_code = EXIT_CONFIG
 
 
-class CurationConflict(TAURIDAsProtError):
+class CurationConflict(TReBuProtError):
     """A biological curation conflict that may be fixed and resumed safely."""
 
     exit_code = EXIT_CURATION_WAIT
@@ -157,11 +157,11 @@ class CurationConflict(TAURIDAsProtError):
         self.conflicts = conflicts or []
 
 
-class ResourceSafetyError(TAURIDAsProtError):
+class ResourceSafetyError(TReBuProtError):
     exit_code = EXIT_RESOURCE
 
 
-class ExternalToolError(TAURIDAsProtError):
+class ExternalToolError(TReBuProtError):
     exit_code = EXIT_EXTERNAL
 
 
@@ -195,7 +195,7 @@ class NCBIRequestError(ExternalToolError):
         self.returncode = returncode
 
 
-class DataIntegrityError(TAURIDAsProtError):
+class DataIntegrityError(TReBuProtError):
     exit_code = EXIT_INTEGRITY
 
 
@@ -412,7 +412,7 @@ def report_recovery_guidance(
     if root is None:
         return
 
-    # If TAURIDAsProt never initialized this directory, there is no persistent
+    # If TReBuProt never initialized this directory, there is no persistent
     # build recovery state to explain.
     if not (root / MARKER_REL).is_file():
         return
@@ -429,13 +429,13 @@ def report_recovery_guidance(
     )
 
     # --------------------------------------------------------------
-    # Recognized TAURIDAsProt directory, but initialization stopped too
+    # Recognized TReBuProt directory, but initialization stopped too
     # early to create a safe resume checkpoint.
     # --------------------------------------------------------------
     if not resume_ready:
 
         console_print(
-            "This run stopped before a resumable TAURIDAsProt state "
+            "This run stopped before a resumable TReBuProt state "
             "was created.",
             file=sys.stderr,
         )
@@ -463,7 +463,7 @@ def report_recovery_guidance(
             file=sys.stderr,
         )
         console_print(
-            "TAURIDAsProt will not remove the incomplete directory "
+            "TReBuProt will not remove the incomplete directory "
             "automatically.",
             file=sys.stderr,
         )
@@ -550,7 +550,7 @@ def report_recovery_guidance(
         try:
             verify_completed_reference(root)
 
-        except TAURIDAsProtError:
+        except TReBuProtError:
 
             console_print(
                 "A final completion marker exists, but the completed-reference "
@@ -607,7 +607,7 @@ def report_recovery_guidance(
                 file=sys.stderr,
             )
             console_print(
-                f"  TAURIDAsProt.sh --resume --outdir {root}",
+                f"  TReBuProt.sh --resume --outdir {root}",
                 file=sys.stderr,
             )
             console_print(
@@ -740,7 +740,7 @@ def report_recovery_guidance(
             file=sys.stderr,
         )
         console_print(
-            "If biological configuration changes, TAURIDAsProt clears any "
+            "If biological configuration changes, TReBuProt clears any "
             "existing pre-assembly curation and rebuilds TAXONOMY_CURATION "
             "from the beginning. No assembly/protein processing is lost.",
             file=sys.stderr,
@@ -763,7 +763,7 @@ def report_recovery_guidance(
             file=sys.stderr,
         )
         console_print(
-            f"  TAURIDAsProt.sh --resume --outdir {root}",
+            f"  TReBuProt.sh --resume --outdir {root}",
             file=sys.stderr,
         )
         console_print(
@@ -859,7 +859,7 @@ def report_recovery_guidance(
         file=sys.stderr,
     )
     console_print(
-        f"  TAURIDAsProt.sh --resume --outdir {root}",
+        f"  TReBuProt.sh --resume --outdir {root}",
         file=sys.stderr,
     )
     console_print(
@@ -1139,7 +1139,7 @@ def write_xlsx_from_tsv(tsv_path: Path, xlsx_path: Path) -> None:
     wb = Workbook(write_only=True)
 
     # Create the worksheet that will contain the TSV data.
-    ws = wb.create_sheet(title="TAURIDAsProt")
+    ws = wb.create_sheet(title="TReBuProt")
 
     # Copy every TSV row directly into the XLSX worksheet.
     with tsv_path.open("r", encoding="utf-8", newline="") as handle:
@@ -1596,9 +1596,9 @@ def positive_int_or_all(value: str) -> int | str:
 def build_arg_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog=TOOL_NAME,
-        description="Authoritative Python implementation for TAURIDAsProt.",
+        description="Authoritative Python implementation for TReBuProt.",
     )
-    p.add_argument("--version", action="version", version=f"{TOOL_NAME} v{VERSION}", help="Show TAURIDAsProt version and exit.",)
+    p.add_argument("--version", action="version", version=f"{TOOL_NAME} v{VERSION}", help="Show TReBuProt version and exit.",)
 
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--create", action="store_true")
@@ -1923,7 +1923,7 @@ def save_json_atomic(path: Path, obj: Mapping[str, Any]) -> None:
 def write_resume_ready_marker(work_root: Path) -> None:
     """Record that this build has enough persistent state for safe --resume.
 
-    The ordinary TAURIDAsProt ownership marker only identifies the directory
+    The ordinary TReBuProt ownership marker only identifies the directory
     as belonging to this tool. It does not guarantee that initialization
     progressed far enough for recovery.
 
@@ -1987,7 +1987,7 @@ def verify_completed_reference(root: Path) -> None:
 
     if not marker.is_file():
         raise DataIntegrityError(
-            "Reference does not have the final TAURIDAsProt completion "
+            "Reference does not have the final TReBuProt completion "
             f"marker: {marker}"
         )
 
@@ -1997,7 +1997,7 @@ def verify_completed_reference(root: Path) -> None:
         )
     except (OSError, json.JSONDecodeError) as exc:
         raise DataIntegrityError(
-            f"Invalid TAURIDAsProt completion marker: {marker}"
+            f"Invalid TReBuProt completion marker: {marker}"
         ) from exc
 
     if payload.get("tool") != TOOL_NAME:
@@ -2873,7 +2873,7 @@ class StateDB:
 
 
 def append_python_log(root: Path, message: str) -> None:
-    path = root / LOGS_DIR / "TAURIDAsProt.python.log"
+    path = root / LOGS_DIR / "TReBuProt.python.log"
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(f"{now_iso()}\t{message}\n")
@@ -2896,7 +2896,7 @@ def update_wrapper_run_info_db_version(
     written the resolved value. In that case this helper is a no-op.
 
     The wrapper passes the current log path through an internal environment
-    variable. Direct invocation of TAURIDAsProt.py does not set that
+    variable. Direct invocation of TReBuProt.py does not set that
     variable, so this helper becomes a no-op.
 
     Failure to update this presentation/provenance log must never invalidate
@@ -2904,7 +2904,7 @@ def update_wrapper_run_info_db_version(
     """
 
     log_path_raw = os.environ.get(
-        "TAURIDASPROT_WRAPPER_RUN_INFO_LOG"
+        "TREBUPROT_WRAPPER_RUN_INFO_LOG"
     )
 
     if not log_path_raw or not db_version:
@@ -3028,13 +3028,13 @@ def _wrapper_log_value(
 def _append_wrapper_run_info_lines(lines: list[str]) -> None:
     """Append human-readable information to the current wrapper log.
 
-    Direct Python invocation does not define TAURIDASPROT_WRAPPER_RUN_INFO_LOG,
+    Direct Python invocation does not define TREBUPROT_WRAPPER_RUN_INFO_LOG,
     so this helper becomes a no-op. Logging failure must not invalidate an
     otherwise valid reference build.
     """
 
     log_path_raw = os.environ.get(
-        "TAURIDASPROT_WRAPPER_RUN_INFO_LOG"
+        "TREBUPROT_WRAPPER_RUN_INFO_LOG"
     )
 
     if not log_path_raw:
@@ -4101,7 +4101,7 @@ def classify_ncbi_request_failure(
     stdout = (result.stdout or "").lower()
     combined = f"{stderr}\n{stdout}"
 
-    # TAURIDAsProt itself uses return code 124 when subprocess.run() exceeds the
+    # TReBuProt itself uses return code 124 when subprocess.run() exceeds the
     # configured timeout. Also recognize explicit timeout wording emitted by
     # the external command.
     if (
@@ -4256,7 +4256,7 @@ def run_ncbi_command(
             except subprocess.TimeoutExpired as exc:
                 # Convert a Python subprocess timeout into the same result
                 # structure used for ordinary external-command failures.
-                # Return code 124 is TAURIDAsProt's explicit timeout marker.
+                # Return code 124 is TReBuProt's explicit timeout marker.
                 result = subprocess.CompletedProcess(
                     list(cmd),
                     124,
@@ -5911,7 +5911,7 @@ def as_float_or_none(value: Any) -> float | None:
 def busco_percent(value: Any) -> float | None:
     """NCBI BUSCO report currently stores fractions (e.g. 0.9887).
 
-    TAURIDAsProt's public CLI is deliberately percentage-based (e.g. 90 means 90%).
+    TReBuProt's public CLI is deliberately percentage-based (e.g. 90 means 90%).
     We normalize values <=1 to percent while tolerating a future/report variant
     that already supplies 0-100 values.
     """
@@ -10729,7 +10729,7 @@ def process_species_worker(job: WorkerJob) -> WorkerResult:
             raise
 
         except (
-            TAURIDAsProtError,
+            TReBuProtError,
             UnicodeError,
             OSError,
             zipfile.BadZipFile,
@@ -11197,7 +11197,7 @@ def recover_ready_species(state: StateDB, species: SpeciesCandidate, assemblies:
         import_species_worker_result(state, result, {a.accession: a for a in assemblies})
         info(f"Recovered validated prepared species from previous interrupted run: {species.species}")
         return True
-    except TAURIDAsProtError as exc:
+    except TReBuProtError as exc:
         warn(f"Discarding invalid stale .ready product for {species.species}: {exc}")
         fasta_ready.unlink(missing_ok=True)
         sources_ready.unlink(missing_ok=True)
@@ -11355,7 +11355,7 @@ def recover_ncbi_recovery_ready_species(
         return recovery_accessions
 
     except (
-        TAURIDAsProtError,
+        TReBuProtError,
         sqlite3.Error,
         OSError,
     ) as exc:
@@ -11945,7 +11945,7 @@ def write_resource_usage(path: Path, plan: ResourcePlan, config: BuildConfig) ->
 ########################################################################################################
 
 class OldReference:
-    """Read-only view of a completed source TAURIDAsProt."""
+    """Read-only view of a completed source TReBuProt."""
 
     def __init__(
         self,
@@ -12250,7 +12250,7 @@ def reconcile_final_assembly_update_changes(
     """Rebuild assembly-level update changes from the final reference selection.
 
     The initial update classification is deliberately provisional. It is needed
-    before protein processing so TAURIDAsProt can decide which assemblies may be
+    before protein processing so TReBuProt can decide which assemblies may be
     reused and which assemblies need new protein retrieval.
 
     After protein availability and -configured biological assembly-selection have been
@@ -12819,7 +12819,7 @@ def run_species_workers(
                 job = future_map[future]
                 try:
                     result = future.result()
-                except TAURIDAsProtError:
+                except TReBuProtError:
                     for other in future_map:
                         other.cancel()
                     raise
@@ -13092,7 +13092,7 @@ def run_species_workers(
                     try:
                         recovery_result = future.result()
 
-                    except TAURIDAsProtError:
+                    except TReBuProtError:
                         for other in recovery_future_map:
                             other.cancel()
                         raise
@@ -14160,7 +14160,7 @@ def canonical_store_insert_or_verify(state: StateDB, store: Any, digest: str, se
     if existing != sequence:
         raise HashCollisionError(
             f"SHA-256 collision detected during global exact deduplication for {digest}. "
-            "TAURIDAsProt will not collapse unequal sequences."
+            "TReBuProt will not collapse unequal sequences."
         )
 
 
@@ -14865,10 +14865,10 @@ def write_optional_grouped_protein_sources(
             "This build remains resumable. Choose one option:\n\n"
             "  1. Retry the grouped YAML export with sufficient "
             "temporary disk space:\n"
-            f"     TAURIDAsProt.sh --resume --outdir {work_root} "
+            f"     TReBuProt.sh --resume --outdir {work_root} "
             "--tmpdir /path/to/large/scratch\n\n"
             "  2. Skip the optional grouped YAML:\n"
-            f"     TAURIDAsProt.sh --resume --outdir {work_root} "
+            f"     TReBuProt.sh --resume --outdir {work_root} "
             "--skip-grouped-yaml\n\n"
             "IMPORTANT: The reference output directory must also "
             "have sufficient free space and storage quota for "
@@ -17288,7 +17288,7 @@ def overwrite_staging_path(target: Path) -> Path:
     initial overwrite run and any later --resume must agree on exactly the same
     staging location.
     """
-    return target.parent / f".{target.name}.TAURIDAsProt_update_staging"
+    return target.parent / f".{target.name}.TReBuProt_update_staging"
 
 
 def finalize_manual_ncbi_recovery_staging(
@@ -17493,7 +17493,7 @@ def finalize_manual_ncbi_recovery_staging(
 
 def recovery_staging_path(target: Path) -> Path:
     """Return the isolated staging directory for manual NCBI recovery."""
-    return target.parent / f".{target.name}.TAURIDAsProt_recovery_staging"
+    return target.parent / f".{target.name}.TReBuProt_recovery_staging"
 
 
 def prepare_manual_recovery_output_snapshot(
@@ -17615,7 +17615,7 @@ def choose_work_and_source_roots(
         staging = recovery_staging_path(source)
 
         backup = source.parent / (
-            f".{source.name}.TAURIDAsProt_previous_backup"
+            f".{source.name}.TReBuProt_previous_backup"
         )
 
         # Never proceed while a previous replacement backup exists.
@@ -17685,22 +17685,22 @@ def choose_work_and_source_roots(
                         "a resumable persistent state:\n"
                         f"  {staging}\n\n"
                         "Continue that existing staging build instead with:\n"
-                        f"  TAURIDAsProt.sh --resume --outdir {staging}"
+                        f"  TReBuProt.sh --resume --outdir {staging}"
                     )
 
                 raise ConfigError(
-                    "A previous TAURIDAsProt safe-update staging directory exists, "
+                    "A previous TReBuProt safe-update staging directory exists, "
                     "but the previous run stopped before a resumable state was created:\n"
                     f"  {staging}\n\n"
                     "--resume cannot be used for that staging directory. Correct the "
                     "original problem, remove the incomplete staging directory "
                     "manually, and rerun --overwrite-with-updated-version.\n\n"
-                    "TAURIDAsProt will not remove the incomplete staging directory "
+                    "TReBuProt will not remove the incomplete staging directory "
                     "automatically."
                 )
 
             raise ConfigError(
-                "Refusing to use an existing non-TAURIDAsProt staging path: "
+                "Refusing to use an existing non-TReBuProt staging path: "
                 f"{staging}. Move/remove it manually first."
             )
 
@@ -17745,7 +17745,7 @@ def safe_replace_completed_directory(staging: Path, target: Path) -> None:
     """
     if staging.parent.resolve() != target.parent.resolve():
         raise DataIntegrityError("Safe overwrite staging and target must be sibling directories on the same filesystem.")
-    backup = target.parent / f".{target.name}.TAURIDAsProt_previous_backup"
+    backup = target.parent / f".{target.name}.TReBuProt_previous_backup"
     if backup.exists():
         raise DataIntegrityError(f"Safety backup path already exists and will not be overwritten: {backup}")
     fsync_dir(target.parent)
@@ -17844,7 +17844,7 @@ def record_manual_ncbi_recovery_wrapper_action(action: str) -> None:
             f"Invalid manual recovery wrapper action: {action!r}"
         )
 
-    log_path = os.environ.get("TAURIDASPROT_WRAPPER_RUN_INFO_LOG")
+    log_path = os.environ.get("TREBUPROT_WRAPPER_RUN_INFO_LOG")
 
     if not log_path:
         return
@@ -18066,13 +18066,13 @@ def orchestrate(ns: argparse.Namespace) -> tuple[Path, Path | None]:
 
         if not (resume_root / MARKER_REL).is_file():
             raise ConfigError(
-                "The --resume target is not recognized as a TAURIDAsProt "
+                "The --resume target is not recognized as a TReBuProt "
                 f"build: {resume_root}"
             )
 
         if not (resume_root / RESUME_READY_REL).is_file():
             raise ConfigError(
-                "The previous run stopped before a resumable TAURIDAsProt "
+                "The previous run stopped before a resumable TReBuProt "
                 "state was created."
             )
 
@@ -18314,7 +18314,7 @@ def orchestrate(ns: argparse.Namespace) -> tuple[Path, Path | None]:
             if work_root.resolve() != expected_staging.resolve():
                 raise DataIntegrityError(
                     "Refusing to complete resumed overwrite because the current "
-                    "directory is not the expected TAURIDAsProt staging path.\n"
+                    "directory is not the expected TReBuProt staging path.\n"
                     f"Current staging: {work_root}\n"
                     f"Expected staging: {expected_staging}\n"
                     f"Original reference: {source_root}"
@@ -19502,7 +19502,7 @@ def main(
         )
 
         # The shell wrapper finalizes the console log after Python exits.
-        console_log_name = os.environ.get("TAURIDASPROT_CONSOLE_LOG_NAME")
+        console_log_name = os.environ.get("TREBUPROT_CONSOLE_LOG_NAME")
 
         if console_log_name:
             console_log_path = final_root / LOGS_DIR / console_log_name
@@ -19511,7 +19511,7 @@ def main(
             # the original reference, which must remain untouched.
             if getattr(ns, "retry_ncbi_failures", False):
                 wrapper_log = os.environ.get(
-                    "TAURIDASPROT_WRAPPER_RUN_INFO_LOG"
+                    "TREBUPROT_WRAPPER_RUN_INFO_LOG"
                 )
 
                 if wrapper_log:
@@ -19530,7 +19530,7 @@ def main(
                         console_log_path = (
                             final_root.parent
                             / (
-                                f".{final_root.name}.TAURIDAsProt_"
+                                f".{final_root.name}.TReBuProt_"
                                 f"{console_log_name}"
                             )
                         )
@@ -19547,7 +19547,7 @@ def main(
 
         return exc.exit_code
 
-    except TAURIDAsProtError as exc:
+    except TReBuProtError as exc:
 
         error(
             str(exc)
